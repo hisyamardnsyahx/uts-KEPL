@@ -11,6 +11,10 @@ yang menyediakan REST API bertoken, frontend **Vue** untuk mengelola data,
 dan seluruh layanan yang diorkestrasi dengan **Docker Compose** dalam tiga
 service. Proyek ini disusun sebagai tugas Materi Uji.
 
+## Tampilan UI
+
+![Tampilan awal Inventaris Lab](docs/screenshots/inventory.png)
+
 ## Fitur
 
 - **Autentikasi token** dengan Laravel Sanctum: hanya login yang bersifat
