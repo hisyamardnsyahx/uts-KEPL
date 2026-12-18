@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Equipment extends Model
 {
@@ -22,4 +23,17 @@ class Equipment extends Model
     protected $casts = [
         'quantity' => 'integer',
     ];
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(EquipmentLoan::class);
+    }
+
+    /** Stok yang benar-benar bisa dipinjam sekarang. */
+    public function stokTersedia(): int
+    {
+        $dipinjam = (int) $this->loans()->aktif()->sum('quantity');
+
+        return $this->quantity - $dipinjam;
+    }
 }
