@@ -243,6 +243,39 @@ Uji beban di laptop:
 # Screenshot dashboard saat beban berjalan: http://localhost:3000
 ```
 
+## Tugas 9 — Audit keamanan
+
+Hasil memeriksa repo ini dengan mata seorang hacker, dan perbaikannya:
+
+- **Rahasia**: tidak ada nilai rahasia asli di kode; semua kredensial
+  masuk lewat `.env` (diabaikan git) dan contohnya di `.env.example`
+  hanya placeholder. Yang ditemukan: password demo seeder
+  `admin@lab.test` yang memang terdokumentasi untuk demo lokal, dan
+  password pengganti Grafana yang tertulis di compose — yang kedua
+  sudah dihapus, sekarang `GRAFANA_PASS` wajib diisi di `.env`.
+  `.gitignore` diperluas menutup `.env.*`, `*.key`, dan `auth.json`.
+- **Dockerfile non-root**: backend berjalan sebagai `appuser`
+  (uid 10001) di port 8080 dengan `COPY --chown`; frontend memakai
+  `nginxinc/nginx-unprivileged:1.27.4-alpine` sebagai user `nginx`
+  di port 8080. Semua versi image dikunci.
+- **`.dockerignore`** di akar, backend, dan frontend menutup `.git`,
+  `.env`, `node_modules`, `vendor`, dan berkas pengujian.
+- **Trivy**: `.github/workflows/trivy.yml` berjalan saat push dan
+  terjadwal mingguan, dibatasi CRITICAL dan HIGH dengan
+  `ignore-unfixed`. Runner Actions org sedang tidak jalan, jadi
+  pemindaian yang sama dijalankan di laptop lewat `tugas9-uji.sh`.
+- **Permukaan terbuka**: port host cAdvisor dan node-exporter dihapus
+  (Prometheus menjangkaunya lewat jaringan Compose); port yang
+  dipertahankan — frontend 8080 (pintu pengguna), backend 8000
+  (menguji API langsung), Prometheus 9090 dan Grafana 3000 (melihat
+  dashboard) — semuanya hanya diikat ke `127.0.0.1`. Database tidak
+  pernah membuka port host.
+
+```bash
+./tugas9-uji.sh
+# whoami di kedua container, daftar port, dan Trivy CRITICAL/HIGH.
+```
+
 ## Referensi API
 
 ### Autentikasi

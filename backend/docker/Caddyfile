@@ -5,7 +5,7 @@
     log
 }
 
-:80 {
+:8080 {
     root * public/
     encode zstd br gzip
 

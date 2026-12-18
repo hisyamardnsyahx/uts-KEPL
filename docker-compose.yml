@@ -55,8 +55,10 @@ services:
       SESSION_DRIVER: array
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
+    # Tugas 9: port dipertahankan untuk menguji API langsung dari
+    # laptop, tetapi hanya diikat ke 127.0.0.1 (bukan semua antarmuka).
     ports:
-      - "8000:80"
+      - "127.0.0.1:8000:8080"
     volumes:
       - backend_storage:/app/storage
     # Tugas 6: healthcheck backend. Yang diperiksa bukan "container
@@ -65,7 +67,7 @@ services:
     # waktu entrypoint menyelesaikan migrate + seed pertama kali;
     # interval 10 detik, timeout 5 detik, retries 5.
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -86,8 +88,9 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    # Tugas 9: satu-satunya pintu masuk pengguna, hanya localhost.
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:8080"
     # Tugas 6: batas ukuran log, sama seperti layanan lain.
     logging:
       driver: json-file
@@ -118,8 +121,9 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
+    # Tugas 9: Prometheus hanya untuk dilihat dari laptop sendiri.
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     logging:
       driver: json-file
       options:
@@ -142,7 +146,7 @@ services:
       # 3000 masuk sebagai admin, dan kriteria keamanan dasar (10%)
       # gugur. Lihat Bab keamanan di laporan P11.
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASS:-ganti-password-ini-di-env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASS:?GRAFANA_PASS wajib diisi di .env}
     volumes:
       - grafana-data:/var/lib/grafana
       # Provisioning: data source dan dashboard dimuat dari berkas
@@ -151,8 +155,9 @@ services:
       # bersama volume. Dashboard yang dibuat dengan klik dan hanya
       # hidup di volume akan hilang begitu volume dihapus.
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    # Tugas 9: Grafana hanya untuk dilihat dari laptop sendiri.
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     logging:
       driver: json-file
       options:
@@ -170,11 +175,9 @@ services:
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
-    # Port host 8081 (bukan 8080): port 8080 di host sudah dipakai
-    # frontend. Prometheus menjangkau cAdvisor lewat jaringan Compose
-    # (cadvisor:8080), jadi port host-nya tidak memengaruhi scrape.
-    ports:
-      - "8081:8080"
+    # Tugas 9: TIDAK ada ports: di sini. Prometheus menjangkau
+    # cAdvisor lewat jaringan Compose (cadvisor:8080); membuka port
+    # host-nya hanya menambah permukaan terbuka tanpa guna.
     logging:
       driver: json-file
       options:
@@ -195,8 +198,8 @@ services:
       - '--path.procfs=/host/proc'
       - '--path.sysfs=/host/sys'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
-    ports:
-      - "9100:9100"
+    # Tugas 9: TIDAK ada ports: Prometheus menjangkau node-exporter
+    # lewat jaringan Compose (node-exporter:9100).
     logging:
       driver: json-file
       options:
