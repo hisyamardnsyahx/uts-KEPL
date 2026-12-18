@@ -1,0 +1,154 @@
+openapi: 3.0.3
+info:
+  title: Inventaris Lab — Peminjaman Alat
+  version: 1.0.0
+  description: >
+    Kontrak endpoint fitur peminjaman alat (Tugas 8). Lihat PRD.md
+    untuk acceptance criteria dan erd.md untuk bentuk datanya.
+servers:
+  - url: http://localhost:8000/api
+security:
+  - bearerAuth: []
+paths:
+  /equipment-loans:
+    get:
+      summary: Daftar peminjaman (terbaru dulu)
+      operationId: listEquipmentLoans
+      responses:
+        '200':
+          description: Daftar peminjaman
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EquipmentLoan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      summary: Catat peminjaman baru
+      operationId: createEquipmentLoan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equipment_id, borrower_name, quantity, due_at]
+              properties:
+                equipment_id:
+                  type: integer
+                  example: 1
+                borrower_name:
+                  type: string
+                  example: Budi Santoso
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 1
+                due_at:
+                  type: string
+                  format: date-time
+                  example: '2026-12-25T23:59:00+07:00'
+      responses:
+        '201':
+          description: Peminjaman tercatat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EquipmentLoan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          description: >
+            Validasi gagal, stok tidak cukup, alat rusak, atau
+            peminjam sudah punya 3 peminjaman aktif.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /equipment-loans/{id}/return:
+    post:
+      summary: Catat pengembalian
+      operationId: returnEquipmentLoan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Pengembalian tercatat, returned_at terisi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EquipmentLoan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: Peminjaman tidak ditemukan
+        '422':
+          description: Peminjaman sudah dikembalikan sebelumnya
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthenticated:
+      description: Tanpa token atau token tidak valid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Unauthenticated.
+  schemas:
+    EquipmentLoan:
+      type: object
+      properties:
+        id:
+          type: integer
+        equipment_id:
+          type: integer
+        borrower_name:
+          type: string
+        quantity:
+          type: integer
+        borrowed_at:
+          type: string
+          format: date-time
+        due_at:
+          type: string
+          format: date-time
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
