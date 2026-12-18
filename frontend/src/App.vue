@@ -102,6 +102,53 @@
         </table>
         <p v-else class="muted">Belum ada data. Tambahkan alat lewat formulir di atas.</p>
       </section>
+
+      <!-- Tugas 8: peminjaman alat -->
+      <section class="card">
+        <h2>Peminjaman Alat</h2>
+        <form @submit.prevent="pinjam">
+          <div class="row">
+            <label>Alat
+              <select v-model.number="loanForm.equipment_id" required>
+                <option :value="null">-- pilih alat --</option>
+                <option v-for="it in items" :key="it.id" :value="it.id">
+                  {{ it.code }} — {{ it.name }} ({{ it.condition }})
+                </option>
+              </select>
+            </label>
+            <label>Nama peminjam
+              <input v-model="loanForm.borrower_name" required maxlength="255" />
+            </label>
+          </div>
+          <div class="row">
+            <label>Jumlah pinjam
+              <input v-model.number="loanForm.quantity" type="number" min="1" required />
+            </label>
+            <label>Tanggal kembali
+              <input v-model="loanForm.due_at" type="datetime-local" required />
+            </label>
+          </div>
+          <button type="submit" style="margin-top: 14px">Catat peminjaman</button>
+        </form>
+        <table v-if="loans.length" style="margin-top: 16px">
+          <thead>
+            <tr><th>Alat</th><th>Peminjam</th><th>Jml</th><th>Jatuh tempo</th><th>Status</th><th>Aksi</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="ln in loans" :key="ln.id">
+              <td>{{ ln.equipment?.code || ln.equipment_id }}</td>
+              <td>{{ ln.borrower_name }}</td>
+              <td>{{ ln.quantity }}</td>
+              <td>{{ ln.due_at }}</td>
+              <td>{{ ln.returned_at ? 'Sudah kembali' : 'Masih dipinjam' }}</td>
+              <td>
+                <button v-if="!ln.returned_at" class="secondary" @click="kembalikan(ln)">Kembalikan</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-else class="muted">Belum ada peminjaman tercatat.</p>
+      </section>
     </template>
   </div>
 </template>
@@ -117,6 +164,8 @@ const galat = ref('')
 const loginForm = reactive({ email: '', password: '' })
 const kosong = () => ({ id: null, name: '', code: '', category: '', quantity: 0, condition: 'baik', location: '', description: '' })
 const form = reactive(kosong())
+const loans = ref([])
+const loanForm = reactive({ equipment_id: null, borrower_name: '', quantity: 1, due_at: '' })
 
 function tampilkanGalat(e) {
   if (e.response?.status === 401) {
@@ -155,6 +204,31 @@ async function muat() {
   try {
     const res = await api.get('/equipments')
     items.value = res.data.data
+    const resLoans = await api.get('/equipment-loans')
+    loans.value = resLoans.data.data
+  } catch (e) { tampilkanGalat(e) }
+}
+
+async function pinjam() {
+  pesan.value = ''; galat.value = ''
+  try {
+    await api.post('/equipment-loans', {
+      ...loanForm,
+      due_at: new Date(loanForm.due_at).toISOString(),
+    })
+    pesan.value = 'Peminjaman berhasil dicatat (201).'
+    loanForm.borrower_name = ''
+    loanForm.quantity = 1
+    await muat()
+  } catch (e) { tampilkanGalat(e) }
+}
+
+async function kembalikan(ln) {
+  pesan.value = ''; galat.value = ''
+  try {
+    await api.post(`/equipment-loans/${ln.id}/return`)
+    pesan.value = 'Pengembalian berhasil dicatat.'
+    await muat()
   } catch (e) { tampilkanGalat(e) }
 }
 

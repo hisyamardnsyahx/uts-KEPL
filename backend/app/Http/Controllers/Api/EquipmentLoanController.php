@@ -30,7 +30,9 @@ class EquipmentLoanController extends Controller
         $data = $request->validated();
         $alat = Equipment::findOrFail($data['equipment_id']);
 
-        if ($alat->condition === 'rusak') {
+        // Frontend memakai nilai rusak_ringan / rusak_berat, jadi
+        // pemeriksaannya awalan "rusak", bukan sama persis "rusak".
+        if (str_starts_with((string) $alat->condition, 'rusak')) {
             throw ValidationException::withMessages([
                 'equipment_id' => 'Alat dalam kondisi rusak tidak bisa dipinjam.',
             ]);
