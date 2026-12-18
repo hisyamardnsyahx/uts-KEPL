@@ -279,6 +279,27 @@ Hasil memeriksa repo ini dengan mata seorang hacker, dan perbaikannya:
 # whoami di kedua container, daftar port, dan Trivy CRITICAL/HIGH.
 ```
 
+## Tugas 10 — Scan dari luar dengan OWASP ZAP
+
+Perbaikan yang sudah ter-commit, dari memeriksa aplikasi seperti
+penyerang melihatnya lewat browser:
+
+- Header keamanan di Nginx frontend: Content-Security-Policy,
+  X-Content-Type-Options, X-Frame-Options, Referrer-Policy, dan
+  Permissions-Policy; `server_tokens off` menyembunyikan versi Nginx.
+- Header X-Served-By FrankenPHP dihapus dari Caddyfile.
+- Middleware `HeaderKeamanan` di Laravel memasang header yang sama
+  pada respons API dan `Cache-Control: no-store`, karena API bisa
+  dijangkau langsung tanpa lewat Nginx.
+
+Scan sebelum dan sesudahnya dijalankan di laptop:
+
+```bash
+docker compose up -d --build
+./tugas10-zap.sh sebelum   # pada kode sebelum perbaikan
+./tugas10-zap.sh sesudah   # pada kode sesudah perbaikan
+```
+
 ## Referensi API
 
 ### Autentikasi

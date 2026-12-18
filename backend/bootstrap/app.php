@@ -25,6 +25,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(
             \App\Http\Middleware\CatatMetrik::class,
         );
+        // Tugas 10: header keamanan pada semua respons, termasuk API
+        // yang dijangkau langsung tanpa lewat Nginx.
+        $middleware->append(
+            \App\Http\Middleware\HeaderKeamanan::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
