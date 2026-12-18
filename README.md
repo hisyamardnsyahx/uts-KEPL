@@ -214,6 +214,35 @@ http://localhost:3000, cAdvisor http://localhost:8081 (port
 host 8081, karena 8080 sudah dipakai frontend; Prometheus tetap
 menjangkaunya sebagai cadvisor:8080).
 
+## Tugas 8 — Dashboard yang menjawab "apakah aplikasi saya sehat?"
+
+Melanjutkan monitoring Tugas 7. Yang ditambahkan:
+
+- **Histogram latensi** `http_request_duration_seconds` di `/metrics`
+  (bucket 0,005–10 detik, label method + route), dihitung middleware
+  `CatatMetrik` dari durasi tiap permintaan. Dengan ini `/metrics`
+  memuat tiga hal yang diminta soal: jumlah request
+  (`http_requests_total`), status code (label `status`), dan latensi.
+- **Panel keenam** di dashboard Grafana: "Berapa lama 95% permintaan
+  selesai (latensi p95)?" —
+  `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))`,
+  satuan detik. Dashboard kini berisi: status hidup layanan, CPU per
+  container, memori per container, request rate, error rate, dan
+  latensi p95 — diekspor sebagai JSON dan ter-commit di
+  `grafana/provisioning/dashboards/inventaris-lab.json`.
+- Prometheus + Grafana sudah ada di compose sejak Tugas 7, dengan
+  volume `prom-data`/`grafana-data` dan password admin Grafana lewat
+  environment `GRAFANA_PASS` (bukan ditulis di compose).
+
+Uji beban di laptop:
+
+```bash
+./tugas8-beban.sh
+# up --build, login, beri beban 60 detik (hey/k6 bila ada,
+# selain itu curl berulang), lalu tampilkan /metrics.
+# Screenshot dashboard saat beban berjalan: http://localhost:3000
+```
+
 ## Referensi API
 
 ### Autentikasi
