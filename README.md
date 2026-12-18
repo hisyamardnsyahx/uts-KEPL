@@ -260,10 +260,13 @@ Hasil memeriksa repo ini dengan mata seorang hacker, dan perbaikannya:
   di port 8080. Semua versi image dikunci.
 - **`.dockerignore`** di akar, backend, dan frontend menutup `.git`,
   `.env`, `node_modules`, `vendor`, dan berkas pengujian.
-- **Trivy**: `.github/workflows/trivy.yml` berjalan saat push dan
-  terjadwal mingguan, dibatasi CRITICAL dan HIGH dengan
-  `ignore-unfixed`. Runner Actions org sedang tidak jalan, jadi
-  pemindaian yang sama dijalankan di laptop lewat `tugas9-uji.sh`.
+- **Trivy**: workflow-nya ada di `docs/trivy-workflow.yml` dan harus
+  disalin ke `.github/workflows/trivy.yml` lewat web GitHub, karena
+  integrasi yang saya pakai untuk push tidak punya izin menulis
+  folder workflow (403). Isinya berjalan saat push dan terjadwal
+  mingguan, dibatasi CRITICAL dan HIGH dengan `ignore-unfixed`.
+  Runner Actions org sedang tidak jalan, jadi pemindaian yang sama
+  dijalankan di laptop lewat `tugas9-uji.sh`.
 - **Permukaan terbuka**: port host cAdvisor dan node-exporter dihapus
   (Prometheus menjangkaunya lewat jaringan Compose); port yang
   dipertahankan — frontend 8080 (pintu pengguna), backend 8000

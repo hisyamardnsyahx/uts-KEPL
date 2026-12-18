@@ -1,0 +1,59 @@
+# Tugas 9: pemindaian kerentanan dengan Trivy.
+# Berjalan saat push DAN terjadwal mingguan (Senin 02.00 UTC), karena
+# kerentanan baru bisa muncul pada image yang tidak berubah sama sekali.
+# Dibatasi ke CRITICAL dan HIGH, dan ignore-unfixed menyala: lubang
+# yang belum punya tambalan tidak bisa diperbaiki hari ini, dan
+# melaporkannya terus-menerus hanya melatih orang mengabaikan laporan.
+# Catatan soal: runner Actions di org sedang tidak jalan, jadi workflow
+# ini cukup di-commit; pemindaian yang sama dijalankan di laptop
+# (lihat tugas9-uji.sh) dan ringkasannya dilampirkan di laporan P12.
+name: Trivy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image backend
+        run: docker build -t inventaris-lab-backend:scan ./backend
+
+      - name: Build image frontend
+        run: docker build -t inventaris-lab-frontend:scan ./frontend
+
+      - name: Scan image backend (CRITICAL,HIGH)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: inventaris-lab-backend:scan
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan image frontend (CRITICAL,HIGH)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: inventaris-lab-frontend:scan
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan filesystem repo (rahasia + konfigurasi)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret,misconfig
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
